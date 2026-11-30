@@ -19,7 +19,8 @@ export async function answerPolicy(question, retrieval, providers) {
     try {
       result = await providers.answer(question, chunks);
     } catch {}
-  } else {
+  }
+  if (!result) {
     const best = chunks[0];
     const overlap = tokens(question).filter((t) =>
       tokens(best.heading + " " + best.text).includes(t),
@@ -48,8 +49,16 @@ export async function answerPolicy(question, retrieval, providers) {
 }
 export function createChat(repo, retriever, providers, config) {
   return async (body, ip = "", channel = "web") => {
+    // Step timings, returned as a Server-Timing header (no message content or secrets).
+    const timings = [];
+    const mark = async (name, work) => {
+      const t0 = Date.now();
+      try { return await work(); } finally { timings.push({ name, ms: Date.now() - t0 }); }
+    };
+    providers.trace = [];
+    providers.deadline = Date.now() + (config.LLM_TOTAL_BUDGET_MS || 12000);
     const start = Date.now(),
-      catalog = await repo.read("products");
+      catalog = await mark("catalog", () => repo.read("products"));
     if (!catalog.length)
       return {
         reply: "Our catalog is being updated. Please check back shortly.",
@@ -60,7 +69,7 @@ export function createChat(repo, retriever, providers, config) {
     // Include recent user context for short follow-ups, never trust historical prices.
     const history = body.history || [];
     const searchQuery = [body.message, ...history.filter(h => h.role === "user").slice(-3).map(h => h.content)].join(" ");
-    const retrieval = await retriever.search(searchQuery);
+    const retrieval = await mark("search", () => retriever.search(searchQuery));
     const candidates = config.APP_EDITION === "lean" ? catalog : retrieval.products.map(x => catalog.find(p => p.id === x.id)).filter(Boolean);
     let intent,
       mode = "basic",
@@ -68,11 +77,11 @@ export function createChat(repo, retriever, providers, config) {
         "Basic Mode: AI is unavailable. Simple catalog requests still work.";
     if (providers.configured()) {
       try {
-        intent = await providers.extractIntent(
+        intent = await mark("intent", () => providers.extractIntent(
           candidates,
           body.message,
           body.history,
-        );
+        ));
         mode = "llm";
         notice = null;
       } catch {}
@@ -130,7 +139,7 @@ export function createChat(repo, retriever, providers, config) {
       randomBytes(2).toString("hex").toUpperCase();
     let policy = { answer: "", sources: [], answerable: false };
     if (intent.policy_query && config.APP_EDITION !== "lean")
-      policy = await answerPolicy(intent.policy_query, retrieval, providers);
+      policy = await mark("policy", () => answerPolicy(intent.policy_query, retrieval, providers));
     
 let reply = renderQuote(quote, intent, policy.answer);
     if (intent.intent === "negotiation") {
@@ -183,14 +192,14 @@ let reply = renderQuote(quote, intent, policy.answer);
       answered_from_kb: policy.answerable,
       complaint: intent.intent === "complaint" ? mask(body.message).slice(0, 300) : null,
     };
-    await repo.update("logs", (logs) =>
+    await mark("save", () => repo.update("logs", (logs) =>
       [
         ...logs.filter(
           (l) => Date.parse(l.created_at) > Date.now() - 30 * 86400000,
         ),
         log,
       ].slice(-2000),
-    );
+    ));
     return {
       reply,
       mode,
@@ -200,6 +209,7 @@ let reply = renderQuote(quote, intent, policy.answer);
       sources: policy.sources,
       quote,
       retrieval_mode: retrieval.mode,
+      timings: [...timings, ...(providers.trace || []).map((t, i) => ({ name: "ai" + (i + 1), ms: t.ms, desc: t.model + (t.ok ? "" : " failed: " + t.error) }))],
     };
   };
 }

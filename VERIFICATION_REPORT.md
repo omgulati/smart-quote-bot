@@ -128,3 +128,18 @@ PASS means the stated behavior was exercised in the automated suite, HTTP evalua
 ## Remaining constraints
 
 Live provider compatibility/quality must be checked after adding credentials. Docker and PWA installation require their target environments. The README lists UI simplifications, PDF language limits and single-process storage constraints. The implementation is a runnable demo, not a claim of complete production hardening or exact reproduction of every optional reference UI detail.
+
+## Update: live production check (1 December 2026)
+
+Site: https://smart-quote-bot.vercel.app (Vercel, Mumbai region, private Vercel Blob storage, Gemini key set as a sensitive production variable).
+
+- `/api/health`: `llm_configured: true`, `embeddings_configured: true`, search index `hybrid 12/12`.
+- Live answers: 15 packs 150ml cups ₹720 · Hinglish cups + 5 packs tape ₹1,230 · delivery and GST answers with source chips · “export to Dubai” → owner fallback · ₹10 trick → ₹720 · stock check and complaint handled. Foreign-origin request → 403.
+- Each chat reply now carries a `Server-Timing` header (search, AI understanding, policy answer, save, and which Gemini model answered), visible in browser dev tools.
+
+Found and fixed during this check: Google’s free-tier Flash models were intermittently slow or overloaded (one call took 14 s; at peak all three models failed and a reply took 34 s). Changes:
+1. A timed-out model now moves straight to the next backup model instead of retrying itself (`LLM_TIMEOUT_MS=9000` on Vercel).
+2. A per-chat AI time budget (`LLM_TOTAL_BUDGET_MS`, default 12 s); after it, the reply uses Basic Mode.
+3. If the AI cannot write a policy answer, the reply quotes the matching policy section with its source instead of “check with the owner”.
+
+After these changes the slowest of 6 live replies was 13.5 s (previously 34 s), all in AI mode with correct totals. Typical reply time depends on Google’s load: about 4–5 s when quiet, about 11 s when busy. Tests: 52 / 52.

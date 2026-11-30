@@ -147,3 +147,22 @@ it("falls back to the next model when the first is overloaded", async () => {
   expect((await p.extractIntent([], "hi", [])).intent).toBe("greeting");
   expect(f.mock.calls.at(-1)[0]).toContain("good-model");
 });
+it("stops trying backup models once the per-chat time budget is spent", async () => {
+  const f = vi.fn(async () => ({ ok: false, status: 503 }));
+  const p = new Providers(
+    { LLM_PROVIDER: "gemini", LLM_MODEL: "a", LLM_FALLBACK_MODELS: "b,c", LLM_API_KEY: "k", LLM_DAILY_LIMIT: 50, LLM_TIMEOUT_MS: 1000 },
+    f,
+  );
+  p.deadline = Date.now() - 1; // budget already used up
+  await expect(p.extractIntent([], "hi", [])).rejects.toThrow();
+  expect(f).not.toHaveBeenCalled();
+});
+it("answers policy questions from the source text when the AI is down", async () => {
+  const { answerPolicy } = await import("../server/lib/chat.js");
+  const chunks = [{ id: "c1", title: "Shop Policies", heading: "Delivery", fusedScore: 0.03, text: "Outside the city we send goods by transport and the customer pays the freight." }];
+  const down = { configured: () => true, answer: async () => { throw Error("AI service is unavailable."); } };
+  const a = await answerPolicy("Do you deliver outside the city?", { chunks }, down);
+  expect(a.answerable).toBe(true);
+  expect(a.answer).toContain("transport");
+  expect(a.sources[0].heading).toBe("Delivery");
+});

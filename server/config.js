@@ -35,6 +35,7 @@ export function loadConfig() {
     LLM_BASE_URL: process.env.LLM_BASE_URL || "",
     LLM_DAILY_LIMIT: Number(process.env.LLM_DAILY_LIMIT || 1000),
     LLM_TIMEOUT_MS: Number(process.env.LLM_TIMEOUT_MS || 20000),
+    LLM_TOTAL_BUDGET_MS: Number(process.env.LLM_TOTAL_BUDGET_MS || 12000),
     EMBEDDING_PROVIDER: process.env.EMBEDDING_PROVIDER || "",
     EMBEDDING_MODEL: process.env.EMBEDDING_MODEL || "",
     EMBEDDING_API_KEY:

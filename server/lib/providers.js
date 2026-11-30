@@ -38,7 +38,9 @@ export class Providers {
           headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(
-            kind === "LLM" ? this.c.LLM_TIMEOUT_MS : 15000,
+            kind === "LLM"
+              ? Math.max(1000, Math.min(this.c.LLM_TIMEOUT_MS, this.deadline ? this.deadline - Date.now() : Infinity))
+              : 15000,
           ),
         });
         if (!r.ok) {
@@ -56,7 +58,9 @@ export class Providers {
         }
         return await r.json();
       } catch (e) {
-        if (attempt === 0 && !/rejected|Daily/.test(e.message)) {
+        // A timed-out model is slow right now: move on to the next model
+        // instead of waiting for the same one twice.
+        if (attempt === 0 && e.name !== "TimeoutError" && !/rejected|Daily/.test(e.message)) {
           await new Promise((r) => setTimeout(r, 250));
           continue;
         }
@@ -82,14 +86,20 @@ export class Providers {
     ];
     let last;
     for (const model of models) {
+      // Per-chat time budget (set by chat.js): stop trying more models once spent.
+      if (this.deadline && Date.now() > this.deadline) break;
+      const t0 = Date.now();
       try {
-        return await this.generateWith(model, system, prompt, schema);
+        const result = await this.generateWith(model, system, prompt, schema);
+        this.trace?.push({ model, ms: Date.now() - t0, ok: true });
+        return result;
       } catch (e) {
+        this.trace?.push({ model, ms: Date.now() - t0, ok: false, error: e.message });
         last = e;
         if (!/unavailable|busy/.test(e.message)) throw e;
       }
     }
-    throw last;
+    throw last || Error("AI service is busy (rate limit).");
   }
   async generateWith(model, system, prompt, schema) {
     const c = this.c;

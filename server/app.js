@@ -309,7 +309,15 @@ export async function createApp(config, options = {}) {
   });
   app.post("/api/chat", chatLimit, async (req, res) => {
     const body = chatSchema.parse(req.body);
-    res.json(await chat(body, req.ip, body.channel));
+    const { timings = [], ...result } = await chat(body, req.ip, body.channel);
+    // Standard Server-Timing header: step durations, visible in browser dev tools.
+    res.setHeader(
+      "Server-Timing",
+      timings
+        .map((t) => `${t.name};dur=${t.ms}` + (t.desc ? `;desc="${String(t.desc).replace(/[^\w .:-]/g, "").slice(0, 80)}"` : ""))
+        .join(", "),
+    );
+    res.json(result);
   });
   async function mutateProducts(req, fn, backup = true) {
     const result = await repo.update("products", async (old) => {
