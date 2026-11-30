@@ -1,0 +1,27 @@
+
+> smart-quote-bot-rag@1.0.0 build
+> tsc -p client/tsconfig.json && vite build --config client/vite.config.ts
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 2635 modules transformed.
+rendering chunks...
+computing gzip size...
+client/dist/registerSW.js                     0.13 kB
+client/dist/manifest.webmanifest              0.40 kB
+client/dist/index.html                        0.61 kB │ gzip:   0.37 kB
+client/dist/assets/index-Cj_j-w-9.css        14.20 kB │ gzip:   4.21 kB
+client/dist/assets/purify.es-BQJV6A36.js     30.01 kB │ gzip:  11.98 kB
+client/dist/assets/index.es-Diw4s8Vp.js     151.29 kB │ gzip:  48.86 kB
+client/dist/assets/html2canvas-4zo3l50y.js  199.22 kB │ gzip:  46.48 kB
+client/dist/assets/index-BR7FYMrE.js        367.37 kB │ gzip: 114.78 kB
+client/dist/assets/pdf-DT61W7GO.js          429.63 kB │ gzip: 139.27 kB
+
+✓ built in 1.17s
+
+PWA v2.0.0
+mode      generateSW
+precache  16 entries (1172.78 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-e4022e15.js

@@ -1,0 +1,14 @@
+
+> smart-quote-bot-rag@1.0.0 eval:local
+> node scripts/eval-local.mjs
+
+PASS 1 expected=720 actual=720 mode=basic
+PASS 2 expected=540 actual=540 mode=basic
+PASS 3 expected=480 actual=480 mode=basic
+PASS 4 expected=0 actual=0 mode=basic
+PASS 5 expected=720 actual=720 mode=basic
+PASS 6 expected=0 actual=0 mode=basic
+PASS 7 expected=720 actual=720 mode=basic
+PASS 8 expected=750 actual=750 mode=basic
+PASS 9 expected=960 actual=960 mode=basic
+PASS 10 expected=60 actual=60 mode=basic

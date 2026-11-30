@@ -1,0 +1,13 @@
+node_modules/
+client/dist/
+server/data/
+*.log
+*.zip
+.vercel
+
+# Secrets: never commit real environment files, only the example.
+.env
+.env.*
+server/.env
+!.env.example
+!server/.env.example

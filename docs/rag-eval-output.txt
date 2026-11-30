@@ -1,0 +1,10 @@
+{
+  "mode": "hybrid",
+  "queries": 27,
+  "productRecallAt5": 1,
+  "MRR": 1,
+  "groundedPolicyRate": 1,
+  "correctRefusalRate": 1,
+  "meanRetrievalAndAnswerMs": 1043.6138851851852,
+  "hybridComparison": "Configured provider measured"
+}

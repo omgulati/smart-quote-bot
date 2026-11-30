@@ -1,0 +1,71 @@
+openapi: 3.1.0
+info:
+  title: Smart Quote Bot API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security:
+  - apiKey: []
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: sqb_live_key
+  schemas:
+    ChatRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message: {type: string, minLength: 1, maxLength: 1000}
+        history:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required: [role, content]
+            properties:
+              role: {type: string, enum: [user, assistant]}
+              content: {type: string, maxLength: 2000}
+paths:
+  /quote:
+    post:
+      summary: Calculate a catalog quote (quote scope)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChatRequest'}
+      responses:
+        '200': {description: Quote with deterministic prices and mode notice}
+        '400': {description: Invalid input}
+        '401': {description: Invalid or revoked key}
+        '403': {description: Missing scope}
+        '429': {description: Rate limit exceeded}
+  /ask:
+    post:
+      summary: Ask a policy question (ask scope)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 1000}
+      responses:
+        '200': {description: Answer and cited sources, or safe refusal}
+        '401': {description: Invalid or revoked key}
+        '403': {description: Missing scope}
+        '429': {description: Rate limit exceeded}
+  /products:
+    get:
+      summary: Read current catalog (catalog:read scope)
+      responses:
+        '200': {description: Catalog array with retail and wholesale prices}
+        '401': {description: Invalid or revoked key}
+        '403': {description: Missing scope}

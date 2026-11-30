@@ -1,0 +1,7 @@
+{
+  "documents": 1000,
+  "iterations": 30,
+  "bm25MedianMs": 3.936792000000011,
+  "bm25P95Ms": 5.016208000000002,
+  "liveLlmLatency": "NOT RUN: credentials not supplied"
+}

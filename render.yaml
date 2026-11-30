@@ -1,0 +1,51 @@
+# Render Blueprint: one web service with a persistent disk for the JSON data.
+# Deploy: push this repo to GitHub, then Render dashboard > New > Blueprint.
+# A persistent disk needs a paid instance (Starter). On the free plan, remove
+# the `disk` block: the app still runs, but data resets on every restart.
+services:
+  - type: web
+    name: smart-quote-bot
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"
+      - key: ALLOW_REGISTRATION
+        value: "true"   # set to "false" after you create the owner account
+      - key: APP_EDITION
+        value: rag
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: IP_HASH_SALT
+        generateValue: true
+      - key: DATA_DIR
+        value: /opt/render/project/src/server/data
+      - key: ALLOWED_ORIGIN
+        sync: false     # your Render URL, e.g. https://smart-quote-bot.onrender.com
+      - key: WIDGET_ALLOWED_ORIGINS
+        sync: false     # optional: sites allowed to embed the chat widget
+      - key: LLM_PROVIDER
+        sync: false
+      - key: LLM_MODEL
+        sync: false     # e.g. gemini-3.1-flash-lite
+      - key: LLM_FALLBACK_MODELS
+        sync: false     # e.g. gemini-3.5-flash,gemini-flash-latest
+      - key: LLM_API_KEY
+        sync: false
+      - key: EMBEDDING_PROVIDER
+        sync: false
+      - key: EMBEDDING_MODEL
+        sync: false
+      - key: EMBEDDING_API_KEY
+        sync: false
+    disk:
+      name: data
+      mountPath: /opt/render/project/src/server/data
+      sizeGB: 1

@@ -1,0 +1,3 @@
+item_name,pack_size,retail_price,wholesale_price,min_wholesale_qty,stock_status,aliases
+Bad Cup,100 pcs/pack,60,99,10,In Stock,chai cup
+=1+1,50 pcs/pack,-20,10,0,Maybe,unsafe
