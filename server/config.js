@@ -13,7 +13,6 @@ const schema = z.object({
   ALLOWED_ORIGIN: z.url().default("http://localhost:5173"),
   TRUST_PROXY: z.enum(["true", "false"]).default("false"),
   ALLOW_REGISTRATION: z.enum(["true", "false"]).default("true"),
-  APP_EDITION: z.enum(["rag", "lean"]).default("rag"),
 });
 export function loadConfig() {
   const r = schema.safeParse(process.env);

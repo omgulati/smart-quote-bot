@@ -137,7 +137,7 @@
 - **Install the app:** it's a Progressive Web App (PWA). Customers and owners can tap "Install app" on Android, iPhone (Add to Home Screen) or desktop, and it opens like a normal app. The price list stays viewable offline.
 - **Download quotes:** a PDF quote with a quote number, and the chat transcript.
 - **Download data (owner):** catalog CSV, Demand Radar CSV.
-- **Self-host:** a Docker image / compose file, so any shop or IT partner can download and run the whole system on their own server.
+- **Self-host:** the code is open on GitHub and runs with Node.js on any server, so a shop or IT partner can run it themselves.
 
 ---
 

@@ -162,20 +162,6 @@ export async function createApp(config, options = {}) {
     next();
   };
   app.use("/api/admin", auth, admin);
-  app.use((req, res, next) => {
-    if (
-      config.APP_EDITION === "lean" &&
-      (/^\/api\/v1\//.test(req.path) ||
-        /^\/api\/admin\/(kb|rag|insights|api-keys|logs)(?:\/|$)/.test(
-          req.path,
-        ) ||
-        ["/widget.js", "/embed"].includes(req.path))
-    )
-      return res
-        .status(404)
-        .json({ error: "This feature is available in the RAG edition." });
-    next();
-  });
   const cookie = {
     httpOnly: true,
     sameSite: "strict",
@@ -204,7 +190,6 @@ export async function createApp(config, options = {}) {
   app.get("/api/settings", async (req, res) =>
     res.json({
       ...(await repo.read("settings")),
-      edition: config.APP_EDITION,
       allow_registration: config.ALLOW_REGISTRATION === "true",
     }),
   );

@@ -6,7 +6,7 @@ try {
   const server = app.listen(config.PORT, process.env.HOST || "127.0.0.1");
   server.on("listening", () =>
     console.log(
-      `Smart Quote Bot (${config.APP_EDITION}): http://localhost:${config.PORT}`,
+      `Smart Quote Bot: http://localhost:${config.PORT}`,
     ),
   );
   server.on("error", () => {

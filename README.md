@@ -1,4 +1,4 @@
-# Smart Quote Bot — RAG edition
+# Smart Quote Bot
 
 An AI-assisted quote desk for an Indian packaging wholesaler. Customers ask for products and quantities; the server calculates pack conversions, wholesale slabs and totals from the current catalog. The AI understands, the code calculates.
 
@@ -12,7 +12,7 @@ npm run setup
 npm run dev
 ```
 
-Open **http://localhost:5173**. Create your own owner account in Owner Workspace. The first account becomes admin. See [SETUP.md](SETUP.md) for configuration, security, production and Docker instructions. Generated secrets and runtime data are excluded from the ZIP.
+Open **http://localhost:5173**. Create your own owner account in Owner Workspace. The first account becomes admin. See [SETUP.md](SETUP.md) for configuration, security and deployment instructions. Live: https://smart-quote-bot.vercel.app Generated secrets and runtime data are excluded from the ZIP.
 
 To run the included production UI instead: `npm start` after installation and setup. To regenerate it: `npm run build`.
 
@@ -26,7 +26,7 @@ To run the included production UI instead: `npm start` after installation and se
 - Knowledge editor, retrieval debugger, index status, Demand Radar, masked conversations and activity history.
 - Scoped, hashed, revocable API keys; server-to-server quote/ask/catalog API; website chat widget with framing allow-list.
 - PDF quote and transcript downloads, text transcript, WhatsApp sharing when a shop number is configured, English/Hindi speech-input selector, PWA manifest/service worker and offline catalog cache.
-- Docker packaging, sample data, setup instructions, architecture notes, tests and evaluation scripts.
+- Vercel deployment, sample data, setup instructions, architecture notes, tests and evaluation scripts.
 
 ## Verification
 
@@ -46,7 +46,7 @@ Automated checks: `npm test`; quote HTTP evaluation against a running server: `n
 - Basic Mode is deliberately limited. Complex multi-turn edits and Hindi interpretation need a configured LLM. Unknown items never receive invented prices.
 - PDF output uses built-in Latin fonts and an INR label; non-Latin transcript text should be downloaded as UTF-8 `.txt` to preserve it. A fully shaped multilingual PDF font pipeline is not included.
 - The UI implements a simpler catalog toolbar, whole-catalog bulk pricing and basic demand summaries. Advanced selected-row bulk actions, multi-field sorting/filtering, detailed demand analytics and full modal-focus behavior from the master prompt are not all reproduced.
-- Web Speech and install prompts depend on browser support and HTTPS. No standalone PWA install or offline browser emulation was performed here. Docker is provided but could not be run because it is not installed on the test machine.
+- Web Speech and install prompts depend on browser support and HTTPS. No standalone PWA install or offline browser emulation was performed here.
 - No external hosting was deployed. No direct WhatsApp Cloud API bot, multi-shop SaaS, billing or inventory synchronization is included.
 
 ## Documentation

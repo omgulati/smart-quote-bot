@@ -11,7 +11,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), "sqb-eval-"));
 const base = live ? loadConfig() : {
   TOKEN_SECRET: "e".repeat(48), IP_HASH_SALT: "f".repeat(48), PORT: 0, NODE_ENV: "test",
   ALLOWED_ORIGIN: "http://localhost:5173", TRUST_PROXY: "false", ALLOW_REGISTRATION: "true",
-  APP_EDITION: "rag", WIDGET_ALLOWED_ORIGINS: [], LLM_PROVIDER: "", EMBEDDING_PROVIDER: "",
+  WIDGET_ALLOWED_ORIGINS: [], LLM_PROVIDER: "", EMBEDDING_PROVIDER: "",
 };
 const { app } = await createApp({ ...base, NODE_ENV: "test", ALLOWED_ORIGIN: "http://localhost:5173", DATA_DIR: dir });
 const server = app.listen(0, "127.0.0.1");

@@ -30,7 +30,7 @@ The log layer stores masked text and has 30-day/2,000-entry retention on write. 
 ## Known limits and deviations from the reference
 
 - JSON queues and budgets are in-process, not cross-process. Do not run multiple writers. No distributed rate limiting, two-factor authentication, password reset/email verification or multi-tenant isolation is implemented.
-- The first signup becomes owner. Keep initial setup local, then disable signup. The lean PDF's `admin/admin123` and bearer-token shortcut were replaced with the shared secure cookie authentication.
+- The first signup becomes owner. Keep initial setup local, then disable signup.
 - Numeric grounding is a conservative heuristic, not full entailment checking. It cannot prove that a supported number is used in the correct semantic relationship. Prompt-injection detection is defense in depth, not an absolute guarantee.
 - Provider network tests use mocks. Real provider credentials, semantic quality, latency and embedding dimensions must be verified on the selected service.
 - PDFs are parsed in the server process; production should isolate untrusted PDF parsing with CPU/memory limits.

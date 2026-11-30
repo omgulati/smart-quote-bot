@@ -192,7 +192,6 @@ export default function App() {
             <span>
               Smart Quote<span className="brand-light"> Bot</span>
               <small>
-                {settings.edition === "lean" ? "LEAN EDITION" : "RAG EDITION"} ·{" "}
                 {settings.shop_name}
               </small>
             </span>
@@ -307,14 +306,12 @@ export default function App() {
                   <h2>What can we pack for you?</h2>
                   <p>
                     Ask for prices, quantities or stock.
-                    {settings.edition !== "lean"
-                      ? " You can ask about delivery and payment, too."
-                      : ""}
+                    {" You can ask about delivery and payment, too."}
                   </p>
                   <p className="muted">{settings.price_note}</p>
                   <div className="chips">
                     {chips
-                      .slice(0, settings.edition === "lean" ? 4 : 5)
+                      .slice(0, 5)
                       .map((c) => (
                         <button
                           key={c}
@@ -769,17 +766,7 @@ function Admin({
         <button onClick={logout}>Sign out</button>
       </main>
     );
-  const tabs =
-    settings.edition === "lean"
-      ? ["Catalog", "Activity", "Settings"]
-      : [
-          "Catalog",
-          "Knowledge Base",
-          "Demand Radar",
-          "Activity",
-          "Integrations",
-          "Settings",
-        ];
+  const tabs = ["Catalog", "Knowledge Base", "Demand Radar", "Activity", "Integrations", "Settings"];
   return (
     <main className="admin">
       <div className="admin-heading">
@@ -1197,7 +1184,7 @@ function SettingsPanel({
         onSubmit={async (e) => {
           e.preventDefault();
           try {
-            const { edition, allow_registration, updated_at, ...body } = draft;
+            const { allow_registration, updated_at, ...body } = draft;
             await api("/settings", "PUT", body);
             await refresh();
             notify("Shop settings saved");

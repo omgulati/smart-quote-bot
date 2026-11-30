@@ -15,7 +15,6 @@ const cfg = {
   ALLOWED_ORIGIN: origin,
   TRUST_PROXY: "false",
   ALLOW_REGISTRATION: "true",
-  APP_EDITION: "rag",
   WIDGET_ALLOWED_ORIGINS: [],
   LLM_PROVIDER: "",
   EMBEDDING_PROVIDER: "",

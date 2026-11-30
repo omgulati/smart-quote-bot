@@ -54,18 +54,6 @@ Then run `npm run reindex` once. Google retires and throttles models: `gemini-2.
 
 Production build serves from http://localhost:3001. Do not run it on the same port as an existing dev server. `PORT`, `HOST` and `ALLOWED_ORIGIN` control binding and origin. For an HTTPS deployment set `NODE_ENV=production`, `HOST=0.0.0.0`, and `ALLOWED_ORIGIN=https://your-shop.example`; configure your reverse proxy and only set TRUST_PROXY when that proxy is trusted. Production session cookies require HTTPS.
 
-```sh
-docker compose up --build
-```
-
-Compose deliberately uses development cookie mode for its local HTTP demo and a named volume for data. For internet hosting use HTTPS and NODE_ENV=production. The Docker image defaults to production. Docker execution was not tested on this machine because Docker is unavailable.
-
-Persistent hosts such as Render/Railway require an attached disk at `/app/server/data` (or set DATA_DIR). Ephemeral filesystem/serverless hosts lose JSON data. These deployment instructions are guidance; no hosting deployment has been made.
-
-### Render (one-click Blueprint)
-
-`render.yaml` describes the whole service. Push the project to GitHub (without `server/.env` or `server/data/`), then in Render choose **New → Blueprint** and pick the repo. Render generates `TOKEN_SECRET` and `IP_HASH_SALT`; it asks you for `ALLOWED_ORIGIN` (your `https://…onrender.com` URL) and the optional AI settings. The 1 GB disk keeps products, accounts and logs across restarts and needs a paid Starter instance; on the free plan delete the `disk` block and expect data to reset on every restart. After you create the owner account, set `ALLOW_REGISTRATION=false`.
-
 ## Sharing the code safely
 
 Never zip or upload `server/.env`, `server/data/` or `node_modules/`. `.env` holds your AI key and session secrets; `server/data/` holds the owner account, customer chats and audit log. If either was ever shared, create a new AI key at the provider, delete the old one, and delete `server/.env` then run `npm run setup` for new secrets (everyone signs in again).
@@ -90,8 +78,8 @@ Missing/short secrets: run setup or generate 48 random bytes per secret. Basic M
 
 Live at https://smart-quote-bot.vercel.app. `vercel.json` builds the React app to `client/dist` (served by Vercel's CDN with the same security headers) and runs the Express app as one function (`api/index.js`) for `/api/*`, `/embed` and `/widget.js`, in the Mumbai region (`bom1`).
 
-Storage: Vercel has no permanent disk, so production sets `STORAGE=blob` and keeps each data file in a private Vercel Blob store (`sqb-data`, connected to the project, which provides `BLOB_READ_WRITE_TOKEN`). Local runs, Docker and Render keep using JSON files. Reads use a 5-second per-instance cache to stay inside Blob's free operation allowance; updates always read fresh.
+Storage: Vercel has no permanent disk, so production sets `STORAGE=blob` and keeps each data file in a private Vercel Blob store (`sqb-data`, connected to the project, which provides `BLOB_READ_WRITE_TOKEN`). Local runs keep using JSON files. Reads use a 5-second per-instance cache to stay inside Blob's free operation allowance; updates always read fresh.
 
-Production environment variables (Project → Settings → Environment Variables): `TOKEN_SECRET`, `IP_HASH_SALT`, `NODE_ENV=production`, `TRUST_PROXY=true`, `STORAGE=blob`, `ALLOWED_ORIGIN=https://smart-quote-bot.vercel.app`, `ALLOW_REGISTRATION`, `APP_EDITION=rag`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`. Add `LLM_API_KEY` yourself, then redeploy; without it the site runs in Basic Mode.
+Production environment variables (Project → Settings → Environment Variables): `TOKEN_SECRET`, `IP_HASH_SALT`, `NODE_ENV=production`, `TRUST_PROXY=true`, `STORAGE=blob`, `ALLOWED_ORIGIN=https://smart-quote-bot.vercel.app`, `ALLOW_REGISTRATION`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`. Add `LLM_API_KEY` yourself, then redeploy; without it the site runs in Basic Mode.
 
 Redeploy after changes: `vercel deploy --prod` (or connect the GitHub repo in Project → Settings → Git so every push to `main` deploys).

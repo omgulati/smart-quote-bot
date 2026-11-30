@@ -14,7 +14,7 @@ The code as first zipped failed 2 of its 42 tests (later edits had replaced the 
 | Basic Mode bare size reply | Answering “250ml” to “which size?” was not understood | new core test (₹700) |
 | Complaints | “I didn’t like talking to you” became off-topic/clarification | new `complaint` intent: apology, owner WhatsApp link, listed under Demand Radar → Complaints and feedback |
 | Windows paths | `new URL(...).pathname` produced `C:\C:\…`, so the server and `eval:rag` crashed on Windows | server start check below |
-| Deploy | No host config | `render.yaml` Blueprint with persistent disk; SETUP.md “Render” section |
+| Deploy | No host config | Deployed on Vercel (`vercel.json`); see SETUP.md “Vercel” |
 
 | Check (re-run after fixes) | Result | Evidence |
 |---|---|---|
@@ -123,11 +123,11 @@ PASS means the stated behavior was exercised in the automated suite, HTTP evalua
 | 30 | Missing AI/embedding settings | PASS — Basic Mode notice, 720; alias retrieval remains functional |
 | 31 | Tab switching and offline catalog | PARTIAL — switching, chat continuity and responsive catalog checked; offline network emulation NOT RUN |
 | 32 | Standalone install | NOT RUN — manifest, service worker and icons build successfully; no installation claim |
-| 33 | Docker startup/persistence | NOT RUN — Docker unavailable; Dockerfile and Compose supplied |
+| 33 | Docker startup/persistence | REMOVED — the app is deployed on Vercel; Docker files were dropped as unused |
 
 ## Remaining constraints
 
-Live provider compatibility/quality must be checked after adding credentials. Docker and PWA installation require their target environments. The README lists UI simplifications, PDF language limits and single-process storage constraints. The implementation is a runnable demo, not a claim of complete production hardening or exact reproduction of every optional reference UI detail.
+Live provider compatibility/quality must be checked after adding credentials. PWA installation requires a real device. The README lists UI simplifications, PDF language limits and single-process storage constraints. The implementation is a runnable demo, not a claim of complete production hardening or exact reproduction of every optional reference UI detail.
 
 ## Update: live production check (1 December 2026)
 

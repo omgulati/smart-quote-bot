@@ -20,7 +20,6 @@ export type Settings = {
   quote_validity_days: number;
   widget_allowed_origins: string[];
   updated_at?: string;
-  edition?: string;
   allow_registration?: boolean;
 };
 export type Source = {

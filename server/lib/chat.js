@@ -70,7 +70,7 @@ export function createChat(repo, retriever, providers, config) {
     const history = body.history || [];
     const searchQuery = [body.message, ...history.filter(h => h.role === "user").slice(-3).map(h => h.content)].join(" ");
     const retrieval = await mark("search", () => retriever.search(searchQuery));
-    const candidates = config.APP_EDITION === "lean" ? catalog : retrieval.products.map(x => catalog.find(p => p.id === x.id)).filter(Boolean);
+    const candidates = retrieval.products.map(x => catalog.find(p => p.id === x.id)).filter(Boolean);
     let intent,
       mode = "basic",
       notice =
@@ -138,7 +138,7 @@ export function createChat(repo, retriever, providers, config) {
       "-" +
       randomBytes(2).toString("hex").toUpperCase();
     let policy = { answer: "", sources: [], answerable: false };
-    if (intent.policy_query && config.APP_EDITION !== "lean")
+    if (intent.policy_query)
       policy = await mark("policy", () => answerPolicy(intent.policy_query, retrieval, providers));
     
 let reply = renderQuote(quote, intent, policy.answer);
