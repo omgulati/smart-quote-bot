@@ -41,6 +41,8 @@ export function loadConfig() {
       process.env.EMBEDDING_API_KEY || process.env.LLM_API_KEY || "",
     EMBEDDING_BASE_URL: process.env.EMBEDDING_BASE_URL || "",
     EMBEDDING_DAILY_LIMIT: Number(process.env.EMBEDDING_DAILY_LIMIT || 5000),
+    GOOGLE_SHEETS_WEBHOOK_URL: (process.env.GOOGLE_SHEETS_WEBHOOK_URL || "").trim(),
+    GOOGLE_SHEETS_SECRET: process.env.GOOGLE_SHEETS_SECRET || "",
     WIDGET_ALLOWED_ORIGINS: (process.env.WIDGET_ALLOWED_ORIGINS || "")
       .split(",")
       .filter(Boolean),

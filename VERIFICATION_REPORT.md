@@ -143,3 +143,9 @@ Found and fixed during this check: Google’s free-tier Flash models were interm
 3. If the AI cannot write a policy answer, the reply quotes the matching policy section with its source instead of “check with the owner”.
 
 After these changes the slowest of 6 live replies was 13.5 s (previously 34 s), all in AI mode with correct totals. Typical reply time depends on Google’s load: about 4–5 s when quiet, about 11 s when busy. Tests: 52 / 52.
+
+## Update: Google Sheet CRM (1 December 2026)
+
+Added an optional Google Sheet link (Apps Script web app, `integrations/google-sheets/Code.gs`): quotes and callback requests become rows with a Status column, a Daily Summary tab uses formulas, and the Products tab is the editable price list, synced into the bot about once a minute after the same validation as CSV import (with backup and Activity log). Customers can request a callback under any quote (name, phone and a consent tick box).
+
+New tests (8, `tests/sheets.test.js`): Sheet row validation names the bad row; merge keeps ids, updates, adds and removes; formula-like text is stored as plain text; only real Apps Script URLs and long secrets are accepted; quote rows are sent with phone numbers masked; callback requests are validated, saved and sent; Sheet price edits reach the bot while a bad row keeps old prices; an empty Products tab is filled from the catalog. Total: **60 / 60** tests. Browser check: the callback form shows validation errors and a success message.

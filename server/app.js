@@ -34,6 +34,8 @@ import {
   verify,
 } from "./lib/auth.js";
 import { originGuard, cleanBody, hash, mask } from "./lib/security.js";
+import { waitUntil } from "@vercel/functions";
+import { SheetsClient, validateSheetRows, mergeCatalog, safeCell } from "./lib/sheets.js";
 const now = () => new Date().toISOString();
 const fail = (status, message) => Object.assign(Error(message), { status });
 const publicUser = (u) => ({ id: u.id, email: u.email, role: u.role });
@@ -59,7 +61,7 @@ export async function createApp(config, options = {}) {
       title: doc.title,
     })),
   );
-  for (const name of ["users", "logs", "audit", "api_keys"])
+  for (const name of ["users", "logs", "audit", "api_keys", "leads"])
     await repo.read(name, []);
   const providers = options.providers || new Providers(config),
     retriever = new Retriever(repo, providers);
@@ -74,6 +76,46 @@ export async function createApp(config, options = {}) {
         -2000,
       ),
     );
+  // ---- Google Sheet CRM (optional; off unless both env vars are set) ----
+  const sheets = options.sheets || new SheetsClient(config, options.fetcher);
+  // Finish Sheet work after the reply is sent (Vercel keeps the function alive for it).
+  const background = (p) => waitUntil(Promise.resolve(p).catch(() => {}));
+  async function syncFromSheet(force = false) {
+    if (!sheets.configured()) return { skipped: "Google Sheet not connected" };
+    if (!force && Date.now() - sheets.lastPullAt < 60000) return { skipped: "synced recently" };
+    sheets.lastPullAt = Date.now();
+    try {
+      const raw = await sheets.getProducts();
+      const current = await repo.read("products");
+      if (!raw.length) {
+        // Empty Products tab: fill it with the current price list once.
+        const r = await sheets.post("products_seed", {
+          products: current.map(({ item_name, pack_size, retail_price, wholesale_price, min_wholesale_qty, stock_status, aliases }) =>
+            ({ item_name, pack_size, retail_price, wholesale_price, min_wholesale_qty, stock_status, aliases })),
+        });
+        sheets.status = { last_sync_at: now(), last_sync_result: "Copied " + (r.seeded || 0) + " products to the Sheet", last_error: null };
+        return sheets.status;
+      }
+      const v = validateSheetRows(raw);
+      if (v.error) throw Error(v.error + ". The bot keeps the previous prices until this is fixed.");
+      if (!mergeCatalog(current, v.rows, now(), randomUUID).changed) {
+        sheets.status = { last_sync_at: now(), last_sync_result: "No changes", last_error: null };
+        return sheets.status;
+      }
+      await repo.update("products", async (old) => {
+        const m = mergeCatalog(old, v.rows, now(), randomUUID);
+        if (m.changed) await repo.backup(old);
+        return m.next;
+      });
+      await audit("google-sheet", "catalog_sheet_sync", v.rows.length + " products");
+      void retriever.refresh();
+      sheets.status = { last_sync_at: now(), last_sync_result: "Updated " + v.rows.length + " products from the Sheet", last_error: null };
+      return sheets.status;
+    } catch (e) {
+      sheets.status = { ...sheets.status, last_sync_at: now(), last_error: e.message };
+      return sheets.status;
+    }
+  }
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -185,6 +227,7 @@ export async function createApp(config, options = {}) {
       llm_provider: config.LLM_PROVIDER || null,
       embeddings_configured: providers.configured("EMBEDDING"),
       index_status: retriever.status(),
+      sheets_configured: sheets.configured(),
     }),
   );
   app.get("/api/settings", async (req, res) =>
@@ -197,6 +240,7 @@ export async function createApp(config, options = {}) {
     z.object({ q: text(1000).optional() })
       .strict()
       .parse(req.query);
+    background(syncFromSheet());
     const all = await repo.read("products");
     res.json(
       req.query.q
@@ -294,7 +338,21 @@ export async function createApp(config, options = {}) {
   });
   app.post("/api/chat", chatLimit, async (req, res) => {
     const body = chatSchema.parse(req.body);
+    background(syncFromSheet());
     const { timings = [], ...result } = await chat(body, req.ip, body.channel);
+    const q = result.quote;
+    if (sheets.configured() && q && ["quote", "stock_check", "product_info", "negotiation", "policy_question", "complaint"].includes(result.intent))
+      background(sheets.send("quote", {
+        at: now(),
+        quote_code: q.quote_code,
+        channel: body.channel || "web",
+        message: safeCell(mask(body.message)),
+        items: safeCell((q.lines || []).map((l) => `${l.item_name} × ${l.packs} packs`).join("; ")),
+        total: q.grand_total || 0,
+        unmatched: safeCell((q.unmatched || []).join(", ")),
+        intent: result.intent,
+        mode: result.mode,
+      }));
     // Standard Server-Timing header: step durations, visible in browser dev tools.
     res.setHeader(
       "Server-Timing",
@@ -324,6 +382,40 @@ export async function createApp(config, options = {}) {
     id: randomUUID(),
     created_at: now(),
     updated_at: now(),
+  });
+  const leadLimit = limiter(5, 3600000);
+  app.post("/api/lead", leadLimit, async (req, res) => {
+    const b = z
+      .object({
+        name: z.string().trim().regex(/^[\p{L} .'-]{2,60}$/u, "Enter your name (letters only)."),
+        phone: z.string().trim().max(20).transform((v) => v.replace(/\D/g, "")).refine((v) => /^\d{10,13}$/.test(v), "Enter a 10 to 13 digit phone number."),
+        quote_code: z.string().regex(/^Q-\d{8}-[0-9A-F]{4}$/).optional(),
+        consent: z.literal(true, { message: "Please allow the shop to call you." }),
+      })
+      .strict()
+      .parse(req.body);
+    const logEntry = b.quote_code ? (await repo.read("logs")).find((l) => l.quote_code === b.quote_code) : null;
+    const lead = {
+      id: randomUUID(),
+      at: now(),
+      name: b.name,
+      phone: b.phone,
+      quote_code: b.quote_code || "",
+      items: logEntry?.items_summary || "",
+      total: logEntry?.grand_total || 0,
+      status: "New",
+    };
+    await repo.update("leads", (v) => [...v, lead].slice(-2000));
+    if (sheets.configured())
+      background(sheets.send("lead", { ...lead, name: safeCell(lead.name), items: safeCell(lead.items) }));
+    res.json({ ok: true });
+  });
+  app.get("/api/admin/sheets", (req, res) =>
+    res.json({ configured: sheets.configured(), ...sheets.status }),
+  );
+  app.post("/api/admin/sheets/sync", async (req, res) => {
+    if (!sheets.configured()) throw fail(400, "Google Sheet is not connected. Set GOOGLE_SHEETS_WEBHOOK_URL and GOOGLE_SHEETS_SECRET.");
+    res.json({ configured: true, ...(await syncFromSheet(true)) });
   });
   app.post("/api/admin/products/import", async (req, res) => {
     const b = z
@@ -582,6 +674,7 @@ export async function createApp(config, options = {}) {
         .filter((l) => l.complaint)
         .map((l) => ({ id: l.id, text: l.complaint, at: l.created_at, channel: l.channel }))
         .reverse(),
+      leads: (await repo.read("leads")).slice(-50).reverse(),
       logs: logs.slice(-100).reverse(),
     });
   });

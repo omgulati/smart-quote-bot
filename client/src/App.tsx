@@ -12,6 +12,8 @@ import {
   Copy,
   Search,
   RefreshCw,
+  Phone,
+  FileSpreadsheet,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -406,6 +408,12 @@ export default function App() {
                           </a>
                         )}
                       </div>
+                    )}
+                    {!!m.result?.quote?.lines.length && !embed && (
+                      <CallbackForm
+                        code={m.result.quote.quote_code}
+                        notify={notify}
+                      />
                     )}
                   </article>
                 ))}
@@ -1158,6 +1166,151 @@ function Catalog({
     </>
   );
 }
+function CallbackForm({
+  code,
+  notify,
+}: {
+  code: string;
+  notify: (s: string) => void;
+}) {
+  const [open, setOpen] = useState(false),
+    [name, setName] = useState(""),
+    [phone, setPhone] = useState(""),
+    [consent, setConsent] = useState(false),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [done, setDone] = useState(false);
+  if (done)
+    return <p className="muted callback-done">Thanks! The shop will call you back.</p>;
+  if (!open)
+    return (
+      <button className="callback-open" onClick={() => setOpen(true)}>
+        <Phone size={14} /> Request a callback
+      </button>
+    );
+  return (
+    <form
+      className="callback"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError("");
+        try {
+          await api("/lead", "POST", { name, phone, quote_code: code, consent });
+          setDone(true);
+          notify("Callback requested");
+        } catch (err) {
+          setError(
+            (err as Error).message
+              .replace(/(^|; )\w+: /g, "$1")
+              .replace(/; /g, " "),
+          );
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label>
+        Your name
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          maxLength={60}
+          autoComplete="name"
+        />
+      </label>
+      <label>
+        Phone number
+        <input
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          required
+          inputMode="tel"
+          maxLength={20}
+          autoComplete="tel"
+        />
+      </label>
+      <label className="consent">
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          required
+        />
+        The shop may call me about this quote
+      </label>
+      {error && <p className="error">{error}</p>}
+      <button className="primary" disabled={busy}>
+        {busy ? "Sending…" : "Request callback"}
+      </button>
+    </form>
+  );
+}
+interface SheetState {
+  configured: boolean;
+  last_sync_at: string | null;
+  last_sync_result: string | null;
+  last_error: string | null;
+}
+function SheetStatus({ notify }: { notify: (s: string) => void }) {
+  const [state, setState] = useState<SheetState | null>(null),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const c = new AbortController();
+    api<SheetState>("/admin/sheets", "GET", undefined, c.signal)
+      .then(setState)
+      .catch(() => {});
+    return () => c.abort();
+  }, []);
+  if (!state) return null;
+  return (
+    <div className="sheet-card">
+      <h3>
+        <FileSpreadsheet size={18} /> Google Sheet CRM
+      </h3>
+      {!state.configured ? (
+        <p className="muted">
+          Not connected. Follow SETUP.md “Google Sheet CRM” to log every quote
+          and callback request in a Google Sheet and manage prices there.
+        </p>
+      ) : (
+        <>
+          <p>
+            Connected. Quotes and callback requests are added to the Sheet, and
+            price changes in its Products tab reach the bot within about a
+            minute.
+          </p>
+          <p className="muted">
+            Last sync:{" "}
+            {state.last_sync_at
+              ? new Date(state.last_sync_at).toLocaleString("en-IN") +
+                " · " +
+                (state.last_sync_result || "")
+              : "not yet"}
+          </p>
+          {state.last_error && <p className="error">{state.last_error}</p>}
+          <button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                setState(await api<SheetState>("/admin/sheets/sync", "POST", {}));
+                notify("Synced with Google Sheet");
+              } catch (e) {
+                notify((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <RefreshCw size={14} /> {busy ? "Syncing…" : "Sync prices now"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
 function SettingsPanel({
   settings,
   refresh,
@@ -1239,6 +1392,7 @@ function SettingsPanel({
         {error && <p className="error">{error}</p>}
         <button className="primary">Save settings</button>
       </form>
+      <SheetStatus notify={notify} />
       <h3>AI & index status</h3>
       <pre>{JSON.stringify(health, null, 2)}</pre>
       <p className="muted">
@@ -1567,6 +1721,25 @@ function ToolsPanel({
                   ))
                 ) : (
                   <p>No complaints in this period.</p>
+                )}
+              </section>
+              <section className="panel">
+                <h2>Callback requests</h2>
+                <p>Customers who asked the shop to call them about a quote.</p>
+                {data.leads?.length ? (
+                  data.leads.map((l: any) => (
+                    <div className="log" key={l.id}>
+                      <span>
+                        <strong>{l.name}</strong> · {l.phone} · ₹{money(l.total)}
+                        {l.items ? " · " + l.items : ""}
+                      </span>
+                      <small>
+                        {l.quote_code} · {new Date(l.at).toLocaleString("en-IN")}
+                      </small>
+                    </div>
+                  ))
+                ) : (
+                  <p>No callback requests yet.</p>
                 )}
               </section>
               <section className="panel">

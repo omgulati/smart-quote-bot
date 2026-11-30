@@ -160,13 +160,14 @@ All money is calculated in paise, so there are no rounding errors. For **bargain
 
 For security: passwords are stored scrambled (hashed), the account locks after 5 wrong attempts, other websites can't send fake requests, every admin action is recorded, and our secret keys never reach the browser."
 
-**Show:** sign in, edit a price, upload `sample-data/catalog-invalid-example.csv` (blocked with reasons), Backups, Demand Radar, Activity log.
+**Show:** sign in, edit a price, upload `sample-data/catalog-invalid-example.csv` (blocked with reasons), Backups, Demand Radar, Activity log. Then open the **Google Sheet CRM**: a new quote row appears after a chat, set its Status to "Won", and change a price in the Products tab; the bot uses it within a minute.
 
 **Where it is:** Admin screens in `client/src/App.tsx`; `server/lib/auth.js`, `server/lib/security.js`, `SECURITY.md`.
 
 **Likely questions**
 - *How are passwords kept safe?* "We never store the password, only a scrambled version (scrypt) that can't be turned back."
 - *What stops someone guessing the password?* "A limit on attempts per minute, and the account locks for 15 minutes after 5 wrong tries."
+- *Why a Google Sheet?* "Shop owners already know spreadsheets. Every quote and callback lands there like a CRM, with a status column, and the owner can change prices there without opening our app. Every change is still checked before the bot uses it."
 - *What business value does Demand Radar give?* "It turns missed questions into a shopping list: if 9 people asked for bubble wrap this week, stock it."
 
 ---

@@ -886,3 +886,71 @@ fieldset {
     display: none;
   }
 }
+
+/* Callback request under a quote */
+.callback-open {
+  margin-top: 10px;
+  font-size: 12px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.callback {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: #fbf7f0;
+  border: 1px solid #eee6dc;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+}
+.callback label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.callback .consent {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.callback .consent input {
+  width: auto;
+}
+.callback .error,
+.callback .primary {
+  grid-column: 1 / -1;
+}
+.callback-done {
+  margin-top: 10px;
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .callback {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Google Sheet CRM card in Settings */
+.sheet-card {
+  margin: 22px 0;
+  padding: 16px;
+  border: 1px solid #eee6dc;
+  border-radius: 10px;
+  background: #fbf7f0;
+}
+.sheet-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+.sheet-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

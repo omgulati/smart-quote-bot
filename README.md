@@ -26,6 +26,7 @@ To run the included production UI instead: `npm start` after installation and se
 - Knowledge editor, retrieval debugger, index status, Demand Radar, masked conversations and activity history.
 - Scoped, hashed, revocable API keys; server-to-server quote/ask/catalog API; website chat widget with framing allow-list.
 - PDF quote and transcript downloads, text transcript, WhatsApp sharing when a shop number is configured, English/Hindi speech-input selector, PWA manifest/service worker and offline catalog cache.
+- Google Sheet CRM (optional): every quote and callback request becomes a row with a Status column (New, Contacted, Won, Lost), a Daily Summary tab, and prices the owner edits in the Sheet reach the bot within about a minute after the same validation as CSV import. Customers can ask for a callback under any quote.
 - Vercel deployment, sample data, setup instructions, architecture notes, tests and evaluation scripts.
 
 ## Verification
@@ -47,7 +48,7 @@ Automated checks: `npm test`; quote HTTP evaluation against a running server: `n
 - PDF output uses built-in Latin fonts and an INR label; non-Latin transcript text should be downloaded as UTF-8 `.txt` to preserve it. A fully shaped multilingual PDF font pipeline is not included.
 - The UI implements a simpler catalog toolbar, whole-catalog bulk pricing and basic demand summaries. Advanced selected-row bulk actions, multi-field sorting/filtering, detailed demand analytics and full modal-focus behavior from the master prompt are not all reproduced.
 - Web Speech and install prompts depend on browser support and HTTPS. No standalone PWA install or offline browser emulation was performed here.
-- No external hosting was deployed. No direct WhatsApp Cloud API bot, multi-shop SaaS, billing or inventory synchronization is included.
+- Live on Vercel: https://smart-quote-bot.vercel.app. No direct WhatsApp Cloud API bot, multi-shop SaaS or billing is included.
 
 ## Documentation
 

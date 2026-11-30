@@ -83,3 +83,31 @@ Storage: Vercel has no permanent disk, so production sets `STORAGE=blob` and kee
 Production environment variables (Project → Settings → Environment Variables): `TOKEN_SECRET`, `IP_HASH_SALT`, `NODE_ENV=production`, `TRUST_PROXY=true`, `STORAGE=blob`, `ALLOWED_ORIGIN=https://smart-quote-bot.vercel.app`, `ALLOW_REGISTRATION`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`. Add `LLM_API_KEY` yourself, then redeploy; without it the site runs in Basic Mode.
 
 Redeploy after changes: `vercel deploy --prod` (or connect the GitHub repo in Project → Settings → Git so every push to `main` deploys).
+
+## Google Sheet CRM (optional, about 5 minutes)
+
+The shop's Google Sheet becomes a simple CRM:
+
+| Tab | What it holds | Who edits it |
+|---|---|---|
+| **Quotes** | Every customer quote: date, quote code, message (phone numbers masked), items, total, missing items, intent | The app adds rows; the owner sets **Status** (New, Contacted, Won, Lost) and **Owner notes** |
+| **Leads** | "Request a callback" entries: name, phone, quote code, items, total | The app adds rows; the owner sets Status |
+| **Products** | The price list (same columns as the CSV) | The owner. Changes reach the bot within about a minute |
+| **Daily Summary** | Chats, value quoted, missing items and callbacks per day, plus won deals | Formulas only |
+
+Setup:
+1. Create a new Google Sheet (sheets.new) named "Smart Quote Bot CRM".
+2. **Extensions → Apps Script**. Delete the sample code and paste `integrations/google-sheets/Code.gs`.
+3. Give the script the shared secret: either **Project Settings → Script properties → Add**: `SECRET` = the value of `GOOGLE_SHEETS_SECRET`, or paste that value into `SECRET_FALLBACK` at the top of the script (never commit a filled-in copy).
+4. Select the `setup` function and click **Run**. Allow access when Google asks. The tabs, dropdowns and formulas are created.
+5. **Deploy → New deployment → Web app**. Execute as: **Me**. Who has access: **Anyone**. Copy the **Web app URL** (ends in `/exec`).
+6. Set `GOOGLE_SHEETS_WEBHOOK_URL` to that URL and `GOOGLE_SHEETS_SECRET` to the same secret (in `server/.env` locally, or Vercel → Settings → Environment Variables), then redeploy.
+7. Open the app once: the empty Products tab is filled with the current price list automatically. From then on, edit prices in the Sheet. Check **Admin → Settings → Google Sheet CRM** for the last sync and any error.
+
+How it stays safe:
+- Rows are sent only with the shared secret; a request without it is rejected by the script.
+- Text starting with `=`, `+`, `-` or `@` is stored as plain text, so a customer can't inject a Sheet formula.
+- Prices from the Sheet go through the same checks as CSV import (wholesale ≤ retail, valid stock status, no duplicates). A bad row is reported with its row number and the bot keeps the previous prices.
+- Every Sheet sync backs up the old catalog first and is written to the Activity log.
+- Phone numbers in customer messages are masked before they reach the Sheet. Callback phones are stored only when the customer ticks the consent box.
+- If Google is slow or down, chats still work; the error shows in Admin → Settings.

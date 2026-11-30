@@ -180,6 +180,7 @@ let reply = renderQuote(quote, intent, policy.answer);
         chunk_ids: retrieval.chunks.map((c) => c.id),
       },
       matched_count: quote.lines.length,
+      items_summary: quote.lines.map((l) => `${l.item_name} × ${l.packs} packs`).join("; "),
       unmatched_items: quote.unmatched.map(mask),
       unanswered_policy:
         intent.policy_query && !policy.answerable
